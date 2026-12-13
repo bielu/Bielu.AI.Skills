@@ -5,7 +5,7 @@ import { formatStatus, status, verify } from './quality/verify.mjs'
 
 function main() {
   const [command, ...args] = process.argv.slice(2)
-  const usage = 'Usage: node bielu-quality.mjs <plan|verify|status> [--cwd <directory>] [--base <ref>] [--json]\n'
+  const usage = 'Usage: node bielu-quality.mjs <plan|verify|status> [--cwd <directory>] [--base <ref>] [--profile <name>] [--json]\n'
     + '       verify accepts --scope focused|pr (default focused).'
   if (!command || command === '--help' || args.includes('--help')) {
     console.log(usage)
@@ -16,7 +16,7 @@ function main() {
   const { values } = parseArgs({
     args,
     options: {
-      cwd: { type: 'string' }, base: { type: 'string' }, json: { type: 'boolean' },
+      cwd: { type: 'string' }, base: { type: 'string' }, profile: { type: 'string' }, json: { type: 'boolean' },
       ...(command === 'verify' && { scope: { type: 'string', default: 'focused' } }),
     },
   })

@@ -1,6 +1,7 @@
 import { posix } from 'node:path'
 import { readRepository } from './git.mjs'
 import { contains, discoverProjects } from './projects.mjs'
+import { applyApiDescriptions, matchesApiDescriptions } from '../../profiles/api-descriptions/index.mjs'
 
 const dotnetFile = /(?:\.(?:cs|fs|vb|csproj|fsproj|vbproj|resx|props|targets|slnx?|runsettings)$|(?:^|\/)(?:global\.json|nuget\.config)$)/i
 const npmFile = /(?:\.(?:[cm]?[jt]sx?|vue|svelte|css|scss|less|html|json|ya?ml)$|(?:^|\/)(?:\.npmrc|yarn\.lock)$)/i
@@ -108,12 +109,17 @@ function planChecks(repo, projects) {
   return { checks, pending }
 }
 
-export function plan({ cwd = process.cwd(), base } = {}) {
+export function plan({ cwd = process.cwd(), base, profile = 'auto' } = {}) {
+  if (!['auto', 'generic', 'api-descriptions'].includes(profile)) throw new Error('Unknown profile ' + JSON.stringify(profile) + '.')
   const repo = readRepository(cwd, base)
   const projects = discoverProjects(repo)
   const { checks, pending } = planChecks(repo, projects)
   const { files, ...result } = repo
-  return { schemaVersion: 1, profile: 'generic', ...result, projects, checks, pending }
+  const proposed = { schemaVersion: 1, profile: 'generic', ...result, projects, checks, pending }
+  const matches = matchesApiDescriptions(repo)
+  if (profile === 'api-descriptions' && !matches) throw new Error('This checkout does not have the API Descriptions solution and workflow.')
+  if (profile !== 'generic' && matches) applyApiDescriptions(proposed, repo)
+  return proposed
 }
 
 export function formatPlan(result) {
@@ -121,12 +127,13 @@ export function formatPlan(result) {
     'Worktree ' + result.root,
     'Branch ' + (result.branch ?? '(detached HEAD)'),
     'Base ' + (result.base.ref ?? '(working-tree scope)') + (result.base.complete ? '' : ' (incomplete)'),
+    'Profile ' + result.profile,
     ...result.warnings.map(warning => 'Warning — ' + warning),
     '',
     ...result.paths.map(change => change.source + ' ' + change.status + ' '
       + (change.from ? JSON.stringify(change.from) + ' → ' : '') + JSON.stringify(change.path)),
     ...(result.paths.length ? [''] : []),
-    ...(result.checks.length ? result.checks.map(check => check.command.map(arg => /\s/.test(arg) ? JSON.stringify(arg) : arg).join(' ')
+    ...(result.checks.length ? result.checks.map(check => (check.command.map(arg => /\s/.test(arg) ? JSON.stringify(arg) : arg).join(' ') || check.id)
       + '  [' + check.cwd + ']  ' + check.reason) : ['No automated checks selected.']),
     ...result.pending.map(item => 'Inspect ' + JSON.stringify(item.path) + ' — ' + item.reason),
   ].join('\n')

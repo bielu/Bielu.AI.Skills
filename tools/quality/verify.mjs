@@ -1,9 +1,10 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { dirname, delimiter, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { checkDirectory, evidenceKey, fingerprint, stateDirectory } from './evidence.mjs'
-import { commandResult } from './results.mjs'
+import { commandResult, stripTerminal } from './results.mjs'
+import { evaluateApiDescriptionsRule } from '../../profiles/api-descriptions/index.mjs'
 
 function readState(file) {
   try {
@@ -22,7 +23,7 @@ export function writeState(file, data) {
   renameSync(temporary, file)
 }
 
-const supported = new Set(['git', 'dotnet', 'npm', 'bash', 'node'])
+const supported = new Set(['git', 'dotnet', 'npm', 'bash', 'node', 'mise'])
 
 function runner(command, env = process.env) {
   const [tool, ...args] = command
@@ -61,22 +62,40 @@ function identify(plan, check, hash) {
 }
 
 function execute(plan, check, directory, execution) {
+  if (check.rule) return evaluateApiDescriptionsRule(plan, check.rule)
+  if (check.platforms && !check.platforms.includes(process.platform)) {
+    return { status: 'blocked', reason: 'Run this check on ' + check.platforms.join(' or ') + '.' }
+  }
   if (!execution) return { status: 'blocked', reason: 'Required command is unavailable on PATH.' }
   const cwd = checkDirectory(plan.root, check.cwd)
   const log = join(directory, randomUUID() + '.log')
   const fd = openSync(log, 'wx')
+  const scratch = execution.args.includes('{scratch}') ? mkdtempSync(join(directory, 'scratch-')) : null
   let executed
   try {
-    executed = spawnSync(execution.file, execution.args, { cwd, stdio: ['ignore', fd, fd], windowsHide: true,
+    const args = execution.args.map(arg => arg === '{scratch}' ? scratch : arg)
+    executed = spawnSync(execution.file, args, { cwd, stdio: ['ignore', fd, fd], windowsHide: true,
       timeout: check.timeoutMs ?? 10 * 60 * 1000 })
   } finally {
     closeSync(fd)
+    if (scratch) rmSync(scratch, { recursive: true, force: true })
   }
   const test = check.test ?? (check.command[0] === 'dotnet' && check.command[1] === 'test'
     || check.command[0] === 'npm' && check.command[2] === 'test')
+  const output = readFileSync(log, 'utf8')
   const result = commandResult({
-    code: executed.status, error: executed.error, output: readFileSync(log, 'utf8'), test, frameworks: check.frameworks,
+    code: executed.status, error: executed.error, output, test, frameworks: check.frameworks,
   })
+  if (result.status === 'passed' && check.minimumLineCoverage !== undefined) {
+    const reported = [...stripTerminal(output).matchAll(/^\s*Line coverage:\s*(\d+(?:\.\d+)?)\s*%/gmi)].at(-1)
+    if (!reported) Object.assign(result, { status: 'blocked', reason: 'No merged line coverage was reported.' })
+    else {
+      result.lineCoverage = Number(reported[1])
+      if (result.lineCoverage < check.minimumLineCoverage) Object.assign(result, {
+        status: 'failed', reason: 'Merged line coverage is below ' + check.minimumLineCoverage + '%.',
+      })
+    }
+  }
   return { ...result, log, exitCode: executed.status }
 }
 

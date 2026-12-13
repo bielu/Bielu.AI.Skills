@@ -24,6 +24,8 @@ node tools/bielu-quality.mjs status --cwd ../consumer --base origin/main --json
 
 `verify` executes planned commands from the selected worktree. Use it in a repository whose build and test scripts you trust. Check logs and results live under the worktree's Git metadata. `status` reports stale results when inputs or check commands change. A test command that found no tests, skipped its entire suite or lacks a supported summary is unverified. The generic planner cannot establish PR readiness without the repository's required checks.
 
+The API Descriptions profile activates when the checkout contains its solution, workflow and AOT script. It reads the framework and merged coverage policy from that checkout and selects repository-owned format, Vue, packaging and build-time checks. The PR plan lists CI evidence still needed for the current head. Pass `--profile generic` to use only the cross-project planner or `--profile api-descriptions` to require the profile.
+
 ## Test
 
 ```sh
