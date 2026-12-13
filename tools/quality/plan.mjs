@@ -73,7 +73,8 @@ function planChecks(repo, projects) {
     const inputs = new Set([...(own ?? []), ...references.flatMap(file => [...affectedDotnet.get(file)])])
     if (!own && !(project.test && references.length)) continue
     const verb = project.test ? 'test' : 'build'
-    checks.push(check('dotnet:' + verb + ':' + project.file, ['dotnet', verb, './' + project.file],
+    const args = project.test && projects.dotnetRunner === 'Microsoft.Testing.Platform' ? ['--project'] : []
+    checks.push(check('dotnet:' + verb + ':' + project.file, ['dotnet', verb, ...args, './' + project.file],
       own ? 'This project contains changed files.' : 'This test project references ' + references.join(', ') + '.',
       inputs, [projects.dotnetSdk ? '.NET SDK ' + projects.dotnetSdk : 'Repository .NET SDK', 'Project dependencies'],
       { frameworks: project.frameworks }))

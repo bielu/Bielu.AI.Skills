@@ -35,7 +35,7 @@ export function contains(directory, file) {
 
 const testPackages = /^(Microsoft\.NET\.Test\.Sdk|Microsoft\.Testing\.Platform(?:\..+)?|xunit(?:\.v3(?:\..+)?)?|NUnit|MSTest(?:\.TestFramework)?)$/i
 
-function readDotnet(repo, file, raw) {
+function readDotnet(file, raw) {
   const content = cleanXml(raw)
   const directory = posix.dirname(file)
   const frameworks = [...elements(content, 'TargetFrameworks'), ...elements(content, 'TargetFramework')]
@@ -81,7 +81,7 @@ export function discoverProjects(repo) {
       const pkg = readPackage(repo, file, rootContent)
       if (pkg) packages.push(pkg)
     } else {
-      const project = readDotnet(repo, file, rootContent)
+      const project = readDotnet(file, rootContent)
       dotnet.push(project)
     }
   }
@@ -96,14 +96,17 @@ export function discoverProjects(repo) {
 
   const global = repositoryFile(repo.root, 'global.json')
   let dotnetSdk = null
+  let dotnetRunner = process.env.DOTNET_TEST_RUNNER ?? null
   if (global) {
     try {
-      dotnetSdk = JSON.parse(global)?.sdk?.version ?? null
+      const settings = JSON.parse(global)
+      dotnetSdk = settings?.sdk?.version ?? null
+      dotnetRunner ??= settings?.test?.runner ?? null
     } catch {
       repo.warnings.push('Could not parse global.json. Check the SDK selection manually.')
     }
   }
-  return { dotnet, packages, dotnetSdk, ci: repo.files.filter(path => (
+  return { dotnet, packages, dotnetSdk, dotnetRunner, ci: repo.files.filter(path => (
     /^\.github\/workflows\/.+\.ya?ml$/i.test(path) || /^(azure-pipelines\.ya?ml|\.gitlab-ci\.yml|Jenkinsfile)$/i.test(path)
   )) }
 }
