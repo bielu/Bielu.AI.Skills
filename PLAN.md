@@ -1,8 +1,8 @@
 # Bielu.AI.Skills implementation plan
 
-**Status** — Proposed on 13 December 2026. The reviewer has a portable draft, an evidence appendix and a [compatibility guide](COMPATIBILITY.md) for Claude Code, Codex and Gemini CLI. The CLI and hook adapters are still proposed. Keep the work local until the maintainer asks for a push.
+**Status** — Implementation is organized as stacked draft PRs. The [compatibility guide](COMPATIBILITY.md) records client checks and remaining gaps.
 
-**Start here** — Build the read-only planner and implementation skill in [milestone 1](#delivery-order-and-acceptance-tests). Use the historical cases below as acceptance tests. Record which checks ran and what remains unverified before marking a milestone complete.
+**Start here** — Review and land the PRs in [milestone order](#delivery-order-and-acceptance-tests). Use the historical cases below as acceptance tests and record which checks ran.
 
 ## Outcome
 
@@ -79,7 +79,7 @@ Trigger for a request to change code or behavior. Leave explanation, planning an
 
 ### 2. `bielu-review` for design checks and review of changes
 
-The [standalone reviewer draft](drafts/bielu-review/SKILL.md) works from local project instructions, source and tests. It has no dependency on the proposed CLI. Keep it as a draft until the evaluations below pass. The [research and linked review threads](REVIEWER-EVIDENCE.md) explain its priorities and stay outside the skill.
+The [standalone reviewer](skills/bielu-review/SKILL.md) works from local project instructions, source and tests. It is available for a pilot and has no dependency on the CLI. The [research and linked review threads](REVIEWER-EVIDENCE.md) explain its priorities and stay outside the skill.
 
 **Give feedback before the cost of a change grows.** In a sample of 73 merged PRs from 13 other public repositories, 9 of the 11 PRs where the maintainer opened an inline thread raised duplication or misplaced responsibility. Across all reviewers, mismatches between claims and behavior, lost boundary values and consumer integration gaps each appeared in eight repositories. The sample measures review attention. It cannot establish a defect rate.
 
@@ -94,7 +94,7 @@ The development skill should use the relevant prompts silently while implementin
 
 **Tools and hooks.** Let `plan` supply changed public surfaces, sibling implementations, callers and related tests when available. Let `status` supply executed checks and gaps. Only a new risk category should prompt another review during development. A hook may point out a changed input or stale check. It cannot decide whether an abstraction is necessary or a claim is true. Do not make review opinions a blocking gate.
 
-**Reuse at work.** The portable unit is the `bielu-review` folder alone. Keep project-specific examples, credentials, review history, repository links and company policies out of it. Use the work project's own instructions, tools and approved environment. Do not assume a package manager, test runner, service framework, CI provider, coverage target or approval to publish a review. Evaluate the draft on a different stack before promoting it to `skills/bielu-review/`.
+**Reuse at work.** The portable unit is the `bielu-review` folder alone. Keep project-specific examples, credentials, review history, repository links and company policies out of it. Apply the work project's instructions and approved tools. Keep machine-local check profiles outside the project and select them explicitly.
 
 Validate skill metadata and test routing with realistic prompts, including requests that should activate neither skill. Follow the [skill discovery and distribution guide](https://learn.chatgpt.com/docs/build-skills).
 

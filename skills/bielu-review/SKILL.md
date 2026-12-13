@@ -47,7 +47,7 @@ Read changed documentation, examples and release notes against behavior. If the 
 
 Lead with confirmed findings ordered by impact. For each, point to the smallest changed file and line range responsible. Give the triggering input or sequence, expected and observed or code-derived behavior, impact and a targeted regression test. State when a result was inferred without execution. Combine duplicate symptoms with the same cause.
 
-Separate optional design improvements from defects. Keep uncertainties in a short verification section with the specific missing evidence. If there are no actionable findings, say so and report the checks performed and gaps. Avoid a checklist dump.
+Separate optional design improvements from defects. Keep uncertainties in a short verification section with the specific missing evidence. A partial snippet can establish a local defect, but claims about unsupported input types or missing callers need evidence from the contract or surrounding code. If there are no actionable findings, say so and report the checks performed and gaps. Avoid a checklist dump.
 
 **Example of a code-derived finding**
 

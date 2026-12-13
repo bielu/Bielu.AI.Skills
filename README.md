@@ -1,6 +1,6 @@
 # Bielu AI Skills
 
-The portable [development skill](skills/bielu-develop/SKILL.md) guides implementation and verification. The [reviewer draft](drafts/bielu-review/SKILL.md) covers design and diff review. See [client compatibility](COMPATIBILITY.md) for skill locations and [the roadmap](PLAN.md) for planned work.
+The portable [development skill](skills/bielu-develop/SKILL.md) guides implementation and verification. The [reviewer skill](skills/bielu-review/SKILL.md) covers design and diff review. See [client compatibility](COMPATIBILITY.md) for skill locations and [the roadmap](PLAN.md) for delivery status.
 
 ## Plan checks
 

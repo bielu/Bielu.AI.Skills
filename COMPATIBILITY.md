@@ -6,7 +6,7 @@ Maintain one [Agent Skills](https://agentskills.io/specification) folder per wor
 
 ## Try the reviewer without installing anything
 
-In an approved environment, point an agent at the [reviewer draft](drafts/bielu-review/SKILL.md) and the change. If it cannot open the path, supply the Markdown body as instructions through an approved channel. A suitable prompt is
+In an approved environment, point an agent at the [reviewer skill](skills/bielu-review/SKILL.md) and the change. If it cannot open the path, supply the Markdown body as instructions through an approved channel. A suitable prompt is
 
 > Use the attached reviewer instructions to review the current diff against its actual base. Keep the checkout unchanged. Look for behavior that could be wrong despite passing tests. Give the triggering input, impact and location for each finding. State what you could not verify.
 
@@ -14,7 +14,7 @@ This also works as a fallback for an agent without native skill discovery. Give 
 
 ## Where a project would install the skill
 
-The source today is `drafts/bielu-review/`. After acceptance it becomes `skills/bielu-review/` in this repository. Each path below is relative to the **consuming** project's root. Use the same layout for `bielu-develop` when it exists.
+The source is `skills/bielu-review/` in this repository. Each path below is relative to the **consuming** project's root. Use the same layout for `bielu-develop`.
 
 | Client | Destination | How to check or request it |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Local checks used a temporary Windows repository with a space in its name. Both 
 | Claude Code 2.1.346 | `claude plugin validate .claude --strict` passed. A separate control with an array description failed. Malformed YAML in another control produced no validation error, so also parse the frontmatter independently. |
 | Gemini CLI | No executable found on PATH. Discovery and activation remain unverified. |
 
-No model-driven reviews or hook executions were performed. No skill was installed in a work project or user profile.
+The earlier checks above used the reviewer draft. In the subsequent standalone pilot, Codex identified all five seeded regressions and returned no findings on the five correct variants after two caller contracts were clarified and retested. Claude Code reported a subscription billing error. Gemini CLI was unavailable. This was a small, text-only behavioral evaluation.
 
 ### Acceptance before claiming support
 

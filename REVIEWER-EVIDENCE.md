@@ -2,7 +2,7 @@
 
 **Research note for the reviewer plan · 13 December 2026**
 
-Start with ownership before writing code. Then select probes based on what changes. The [portable reviewer draft](drafts/bielu-review/SKILL.md) contains the prompts. This research note stays here so work projects can use the reviewer without importing project names, links or assumptions.
+Start with ownership before writing code. Then select probes based on what changes. The [portable reviewer](skills/bielu-review/SKILL.md) contains the prompts. This research note stays here so work projects can use the reviewer without importing project names, links or assumptions.
 
 ## What the maintainer kept asking for
 
