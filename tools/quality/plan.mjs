@@ -117,7 +117,7 @@ export function plan({ cwd = process.cwd(), base, profile, 'profile-file': profi
   const projects = discoverProjects(repo)
   const { checks, pending } = planChecks(repo, projects)
   const { files, ...result } = repo
-  const proposed = { schemaVersion: 1, profile: 'generic', ...result, projects, checks, pending }
+  const proposed = { schemaVersion: 1, profile: 'generic', ...result, projects, checks, pending, replaced: [] }
   if (profileFile || !['auto', 'generic', 'api-descriptions'].includes(profile)) {
     applyLocalProfile(proposed, loadLocalProfile(profile, profileFile))
     return proposed
@@ -141,6 +141,7 @@ export function formatPlan(result) {
     ...(result.paths.length ? [''] : []),
     ...(result.checks.length ? result.checks.map(check => (check.command.map(arg => /\s/.test(arg) ? JSON.stringify(arg) : arg).join(' ') || check.id)
       + '  [' + check.cwd + ']  ' + check.reason) : ['No automated checks selected.']),
+    ...result.replaced.map(item => 'Replaced ' + item.id + ' with ' + item.by),
     ...result.pending.map(item => 'Inspect ' + JSON.stringify(item.path) + ' — ' + item.reason),
   ].join('\n')
 }
