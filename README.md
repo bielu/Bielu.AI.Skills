@@ -2,6 +2,17 @@
 
 The portable [development skill](skills/bielu-develop/SKILL.md) guides implementation and verification. The [reviewer skill](skills/bielu-review/SKILL.md) covers design and diff review. See [client compatibility](COMPATIBILITY.md) for skill locations and [the roadmap](PLAN.md) for delivery status.
 
+## Install skills in a project
+
+```sh
+node tools/install-skills.mjs --cwd ../consumer --host codex --host claude-code --host gemini-cli
+node tools/install-skills.mjs --cwd ../consumer --host codex --host claude-code --host gemini-cli --apply
+```
+
+The first command previews the new files. Use `--skill bielu-review` to install only the reviewer. Codex and Gemini share a destination. Existing differing files are reported before installation.
+
+To preview optional native hook configuration, use `node tools/host-hook.mjs config --host codex` with the name of your client. The output identifies the settings file and fragment to merge. Review and trust the hook through the client before enabling it. [Hook behavior and installation](COMPATIBILITY.md#tools-and-hooks)
+
 ## Plan checks
 
 Use Node.js 22.20 or later and Git. Run the planner from the consumer checkout or pass its path.

@@ -30,7 +30,7 @@ Gemini CLI also reads `.gemini/skills/`. Prefer the shared directory and avoid i
 
 - Keep only `name` and `description` in the shared YAML frontmatter. Match the folder name, use lowercase ASCII letters, digits and single internal hyphens, and stay within 64 characters. Put the use case first in a description of 1–1,024 characters. Use UTF-8 and a plain Markdown body.
 - Keep commands, tool identifiers, model choices, automatic shell expansion, access grants and event handlers specific to one client out of the shared instructions. Bundle only resources needed by the skill. Do not embed research links, credentials, corporate examples or private paths.
-- Build the destination list from the user's selected hosts. For a future installer, preview changes, skip identical files and stop on local modifications. Record source revision and relative file hashes outside the skill. Verify copies in CI and test repeat installation. Avoid modifying global configuration, approval settings or existing project instructions.
+- The [installer](README.md#install-skills-in-a-project) previews changes, skips identical files and reports differing content before writing. Install from the intended revision and use the same revision for each client.
 - A clean install should support review from files alone. When the optional CLI is unavailable, use the consumer's existing checks where permitted and disclose gaps. Do not require a plugin or MCP server.
 
 ### Project instructions are separate
@@ -55,7 +55,11 @@ Keep one versioned JSON contract for `bielu-quality plan`, `verify` and `status`
 
 Map each native payload into a small local event with a task ID, worktree, phase and retry state. Retain no prompts, transcripts or tool output. Handle missing fields conservatively. Match the client's actual edit tools. Recompute the relevant Git diff at verification time.
 
-Keep adapters opt-in and advisory. Later, for an active implementation with a stale required check, the adapter may request **one** continuation. Claude Code and Codex use a `block` decision with a reason on `Stop`. Gemini CLI uses `deny` with a reason on `AfterAgent`. Never forward one host's response verbatim to another. Honor `stop_hook_active` and an independent per-task limit. If task identity is uncertain, return without retrying. No continuation for review-only work, user interruption, missing infrastructure or disabled hooks.
+Generate a fragment with `node tools/host-hook.mjs config --host codex`, substituting `claude-code` or `gemini-cli` as needed. Merge the returned `config.hooks` entries into the named project settings file. The command uses this checkout's absolute path. Generate it locally and keep that machine-specific settings change out of shared commits. The installed skills work without hooks.
+
+The adapters implement session start and turn completion. Start the provided task token with `plan --begin --task <token>` before implementing and close it with `plan --end --task <token>`. Explicit task state and any selected private profile path stay in local Git metadata. The completion event compares the current input fingerprint with the original state and saved verification evidence.
+
+Advisory output is the default. Adding `--continue-once` to configuration generation lets an active changed task request one retry for missing or stale focused checks. The adapter uses the host's native response and an independent claim file to prevent duplicate retries. It respects the host retry flag, reported interruption and recorded failures or blockers. Before and after tool events remain available for future extensions.
 
 ## Verification record
 
@@ -69,6 +73,8 @@ Local checks used a temporary Windows repository with a space in its name. Both 
 | Gemini CLI | No executable found on PATH. Discovery and activation remain unverified. |
 
 The earlier checks above used the reviewer draft. In the subsequent standalone pilot, Codex identified all five seeded regressions and returned no findings on the five correct variants after two caller contracts were clarified and retested. Claude Code reported a subscription billing error. Gemini CLI was unavailable. This was a small, text-only behavioral evaluation.
+
+The adapter tests simulate native payloads for all three clients. They cover inactive and resumed tasks, inherited dirty changes, current and stale results, failed checks, malformed events and a single retry per task. An advisory hook still requires a trusted session in the actual host.
 
 ### Acceptance before claiming support
 

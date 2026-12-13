@@ -13,6 +13,7 @@ Read the user request and the guidance that applies to the files you will touch.
 - Establish the actual base when reviewing a branch. A stacked branch starts at its parent PR. If no base is available, work from local changes and disclose the limit when it affects verification.
 - If the workspace provides `bielu-quality`, use its `plan` command to locate projects, callers and candidate checks. The same command is available from a checkout of the tools as `node tools/bielu-quality.mjs plan --cwd <project> --json`. Pass `--base` when the parent is known. Confirm uncertain ownership and follow repository-specific checks.
 - Without the planner, read the changed paths, project references, package scripts and CI. Include the test project that consumes the changed code even when it has a different name. Follow shared code or contract changes into affected downstream callers.
+- When the optional hook integration supplies a task token, start tracking before editing with `plan --begin --task <token>`. Use the same base and profile for verification. Close the task with `plan --end --task <token>` after verification or after recording a blocker.
 
 ## Prove the behavior
 
