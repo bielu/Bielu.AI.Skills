@@ -53,7 +53,7 @@ export function fingerprint(root) {
 
 export function evidenceKey(plan, check, inputHash, executable) {
   return createHash('sha256').update(JSON.stringify([
-    plan.schemaVersion, plan.root, plan.base, plan.profile, check, inputHash,
+    plan.schemaVersion, plan.root, plan.base, plan.profile, plan.profileRevision, check, inputHash,
     executable && [executable.file, executable.size, executable.mtime, executable.args],
   ])).digest('hex')
 }

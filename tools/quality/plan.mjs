@@ -2,6 +2,7 @@ import { posix } from 'node:path'
 import { readRepository } from './git.mjs'
 import { contains, discoverProjects } from './projects.mjs'
 import { applyApiDescriptions, matchesApiDescriptions } from '../../profiles/api-descriptions/index.mjs'
+import { applyLocalProfile, loadLocalProfile } from './local-profile.mjs'
 
 const dotnetFile = /(?:\.(?:cs|fs|vb|csproj|fsproj|vbproj|resx|props|targets|slnx?|runsettings)$|(?:^|\/)(?:global\.json|nuget\.config)$)/i
 const npmFile = /(?:\.(?:[cm]?[jt]sx?|vue|svelte|css|scss|less|html|json|ya?ml)$|(?:^|\/)(?:\.npmrc|yarn\.lock)$)/i
@@ -109,13 +110,18 @@ function planChecks(repo, projects) {
   return { checks, pending }
 }
 
-export function plan({ cwd = process.cwd(), base, profile = 'auto' } = {}) {
-  if (!['auto', 'generic', 'api-descriptions'].includes(profile)) throw new Error('Unknown profile ' + JSON.stringify(profile) + '.')
+export function plan({ cwd = process.cwd(), base, profile, 'profile-file': profileFile } = {}) {
+  if (profile && profileFile) throw new Error('Choose either --profile or --profile-file.')
+  profile ??= 'auto'
   const repo = readRepository(cwd, base)
   const projects = discoverProjects(repo)
   const { checks, pending } = planChecks(repo, projects)
   const { files, ...result } = repo
   const proposed = { schemaVersion: 1, profile: 'generic', ...result, projects, checks, pending }
+  if (profileFile || !['auto', 'generic', 'api-descriptions'].includes(profile)) {
+    applyLocalProfile(proposed, loadLocalProfile(profile, profileFile))
+    return proposed
+  }
   const matches = matchesApiDescriptions(repo)
   if (profile === 'api-descriptions' && !matches) throw new Error('This checkout does not have the API Descriptions solution and workflow.')
   if (profile !== 'generic' && matches) applyApiDescriptions(proposed, repo)

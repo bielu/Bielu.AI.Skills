@@ -26,6 +26,37 @@ node tools/bielu-quality.mjs status --cwd ../consumer --base origin/main --json
 
 The API Descriptions profile activates when the checkout contains its solution, workflow and AOT script. It reads the framework and merged coverage policy from that checkout and selects repository-owned format, Vue, packaging and build-time checks. The PR plan lists CI evidence still needed for the current head. Pass `--profile generic` to use only the cross-project planner or `--profile api-descriptions` to require the profile.
 
+### Machine-local profiles
+
+Keep private checks outside your work and skills repositories. Save a JSON file under `%LOCALAPPDATA%/Bielu.Quality/profiles` on Windows or `$XDG_CONFIG_HOME/bielu-quality/profiles` on Linux and macOS. The Unix fallback is `~/.config/bielu-quality/profiles`. Set `BIELU_QUALITY_PROFILES_DIR` to choose another directory.
+
+```sh
+node tools/bielu-quality.mjs plan --cwd ../consumer --profile work
+node tools/bielu-quality.mjs verify --cwd ../consumer --profile-file /private/work.json
+```
+
+For `--profile work`, the filename is `work.json`. Use the same option for `status`. This example describes a file already present in the intended project and a check to run when relevant sources change.
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "work",
+  "requires": ["project-marker.json"],
+  "checks": [
+    {
+      "id": "contract-test",
+      "paths": ["src/**"],
+      "scope": "focused",
+      "reason": "Verify the service contract.",
+      "command": ["npm", "run", "test:contract"],
+      "test": true
+    }
+  ]
+}
+```
+
+Checks add to the generic plan. Each command uses an argument array, an optional repository-relative `cwd` and the selected scope. `test: true` requires a supported test summary. A local profile is selected explicitly and its marker files must be present. The CLI leaves the source profile in place. Commands and reasons can appear in local output and logs, so use environment variables or the project's normal credentials mechanism for secrets.
+
 ## Test
 
 ```sh

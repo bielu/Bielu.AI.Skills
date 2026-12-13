@@ -16,7 +16,8 @@ function main() {
   const { values } = parseArgs({
     args,
     options: {
-      cwd: { type: 'string' }, base: { type: 'string' }, profile: { type: 'string' }, json: { type: 'boolean' },
+      cwd: { type: 'string' }, base: { type: 'string' }, profile: { type: 'string' },
+      'profile-file': { type: 'string' }, json: { type: 'boolean' },
       ...(command === 'verify' && { scope: { type: 'string', default: 'focused' } }),
     },
   })

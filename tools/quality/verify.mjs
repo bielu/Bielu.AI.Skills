@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { checkDirectory, evidenceKey, fingerprint, stateDirectory } from './evidence.mjs'
 import { commandResult, stripTerminal } from './results.mjs'
 import { evaluateApiDescriptionsRule } from '../../profiles/api-descriptions/index.mjs'
+import { allowedTools } from './local-profile.mjs'
 
 function readState(file) {
   try {
@@ -23,11 +24,9 @@ export function writeState(file, data) {
   renameSync(temporary, file)
 }
 
-const supported = new Set(['git', 'dotnet', 'npm', 'bash', 'node', 'mise'])
-
 function runner(command, env = process.env) {
   const [tool, ...args] = command
-  if (!supported.has(tool)) return null
+  if (!allowedTools.has(tool)) return null
   const pathEntries = (env.PATH ?? env.Path ?? '').split(delimiter).filter(Boolean)
   const candidates = pathEntries.map(path => resolve(path, process.platform === 'win32'
     ? tool + (tool === 'npm' ? '.cmd' : '.exe') : tool))
