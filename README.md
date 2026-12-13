@@ -66,6 +66,13 @@ For `--profile work`, the filename is `work.json`. Use the same option for `stat
 }
 ```
 
+Three optional fields adjust the generic plan and its readiness.
+- **`generated`:** a top-level list of repository-relative globs, such as `["src/**/Internal/Generated/**"]`. It names tool-generated files, which the generic `git diff --check` then ignores. Hand-written changes in the same diff are still checked.
+- **`replaces`:** a list of generic check IDs on a check, such as `["dotnet:test:src/App.Tests/App.Tests.csproj"]`. When that check is selected, it supersedes the named generic checks in every scope, so a CI-style Release test run doesn't duplicate the generic Debug run. Give the replacing check the scope you want the replaced check to have.
+- **`prCoverage`:** a top-level object, such as `{ "ignore": ["GitVersion.yml"] }`. It declares that the profile's checks cover the repository's PR requirements, so `verify --scope pr` and `status` can report PR readiness. Without it, a machine-local profile never reports a PR as ready. A path that the generic planner asks you to inspect is resolved when a selected profile check takes it as input, or when it matches `ignore`, which lists files that need no check. Every other inspection item still blocks readiness, as do failed, stale and unrun checks.
+
+In a `replaces` entry, the kind and verb (`dotnet:test`, `npm:lint`, `git:diff`) must match exactly, and the rest can be a glob such as `dotnet:test:**/App.Tests.csproj`. The plan lists each replacement.
+
 Checks add to the generic plan. Each command uses an argument array, an optional repository-relative `cwd` and the selected scope. `test: true` requires a supported test summary. A local profile is selected explicitly and its marker files must be present. The CLI leaves the source profile in place. Commands and reasons can appear in local output and logs, so use environment variables or the project's normal credentials mechanism for secrets.
 
 ## Test

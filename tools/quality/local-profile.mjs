@@ -16,6 +16,10 @@ function textArray(value) {
   return Array.isArray(value) && value.every(item => typeof item === 'string' && item.length && !item.includes('\0'))
 }
 
+const optionalPaths = value => value === undefined || (textArray(value) && value.every(projectPath))
+const genericCheck = value => /^(?:git|dotnet|npm):/.test(value)
+const optionalReplacements = value => value === undefined || (textArray(value) && value.every(genericCheck))
+
 function registry() {
   if (process.env.BIELU_QUALITY_PROFILES_DIR) return process.env.BIELU_QUALITY_PROFILES_DIR
   if (process.platform === 'win32') {
@@ -42,6 +46,11 @@ export function loadLocalProfile(name, path) {
     || !Array.isArray(data.checks) || !data.checks.length) {
     throw new Error('Use schemaVersion 1, a unique profile name, repository marker files and at least one check.')
   }
+  if (!optionalPaths(data.generated)) throw new Error('List generated paths as repository-relative glob patterns.')
+  if (data.prCoverage !== undefined && (!data.prCoverage || typeof data.prCoverage !== 'object' || Array.isArray(data.prCoverage)
+    || !optionalPaths(data.prCoverage.ignore))) {
+    throw new Error('Use prCoverage as an object with an optional ignore list of repository-relative glob patterns.')
+  }
 
   const ids = new Set()
   const checks = data.checks.map(check => {
@@ -52,13 +61,57 @@ export function loadLocalProfile(name, path) {
       || (check.test !== undefined && typeof check.test !== 'boolean')) {
       throw new Error('Each local profile check needs a unique ID, supported command, scope, paths and reason.')
     }
+    if (!optionalReplacements(check.replaces)) {
+      throw new Error('A check can only replace generic git, dotnet or npm checks by ID or glob pattern.')
+    }
     ids.add(check.id)
     return {
       id: 'local:' + data.name + ':' + check.id, command: check.command, cwd: check.cwd ?? '.', scope: check.scope,
       reason: check.reason, paths: check.paths, prerequisites: [check.command[0]], cost: 'build', test: check.test,
+      ...(check.replaces && { replaces: check.replaces }),
     }
   })
-  return { name: data.name, requires: data.requires, checks, revision: createHash('sha256').update(input).digest('hex') }
+  return {
+    name: data.name, requires: data.requires, generated: data.generated ?? [], checks,
+    prCoverage: data.prCoverage && { ignore: data.prCoverage.ignore ?? [] },
+    revision: createHash('sha256').update(input).digest('hex'),
+  }
+}
+
+// Generated files keep the generator's whitespace, so the generic diff check skips them.
+function excludeGenerated(plan, generated) {
+  if (!generated.length) return
+  plan.checks = plan.checks.flatMap(check => {
+    if (!check.id.startsWith('git:diff:')) return [check]
+    const inputs = check.inputs.filter(file => !generated.some(pattern => matchesGlob(file, pattern)))
+    if (!inputs.length) return []
+    return [{ ...check, inputs, command: [...check.command, ...generated.map(pattern => ':(exclude,glob)' + pattern)] }]
+  })
+}
+
+// Generic IDs are kind:verb:target. The kind and verb match exactly and the glob applies to the target path.
+function splitCheck(value) {
+  const index = value.indexOf(':', value.indexOf(':') + 1)
+  return index < 0 ? [value, ''] : [value.slice(0, index), value.slice(index + 1)]
+}
+
+function matchesCheck(id, pattern) {
+  if (id === pattern) return true
+  const [kind, target] = splitCheck(id)
+  const [patternKind, patternTarget] = splitCheck(pattern)
+  return kind === patternKind && patternTarget !== '' && matchesGlob(target, patternTarget)
+}
+
+// A selected profile check supersedes the generic checks it names, in every scope.
+function replaceGeneric(plan, selected) {
+  for (const check of selected.filter(entry => entry.replaces)) {
+    const replaced = plan.checks.filter(entry => !entry.id.startsWith('local:')
+      && check.replaces.some(pattern => matchesCheck(entry.id, pattern)))
+    if (!replaced.length) continue
+    check.inputs = [...new Set([...check.inputs, ...replaced.flatMap(entry => entry.inputs)])].sort()
+    plan.checks = plan.checks.filter(entry => !replaced.includes(entry))
+    plan.replaced.push(...replaced.map(entry => ({ id: entry.id, by: check.id })))
+  }
 }
 
 export function applyLocalProfile(plan, profile) {
@@ -68,8 +121,20 @@ export function applyLocalProfile(plan, profile) {
   const changes = [...new Set(plan.paths.flatMap(change => change.from ? [change.from, change.path] : [change.path]))].sort()
   plan.profile = profile.name
   plan.profileRevision = profile.revision
+  excludeGenerated(plan, profile.generated)
+  const selected = []
   for (const { paths, ...check } of profile.checks) {
     const inputs = changes.filter(file => paths.some(pattern => matchesGlob(file, pattern)))
-    if (inputs.length) plan.checks.push({ ...check, inputs })
+    if (inputs.length) selected.push({ ...check, inputs })
   }
+  replaceGeneric(plan, selected)
+  plan.checks.push(...selected)
+  if (profile.prCoverage) coverPr(plan, selected, profile.prCoverage.ignore)
+}
+
+// A profile that declares PR coverage resolves the inspection items its selected checks or ignore list account for.
+function coverPr(plan, selected, ignore) {
+  const verified = new Set(selected.flatMap(check => check.inputs))
+  plan.prCoverageComplete = true
+  plan.pending = plan.pending.filter(item => !verified.has(item.path) && !ignore.some(pattern => matchesGlob(item.path, pattern)))
 }
